@@ -1,19 +1,23 @@
 # Forensic mtDNA Pipeline (FMP)
 
-This pipeline processes mitochondrial DNA (mtDNA) sequencing data generated using the Nimagen RC-PCR Kit. It is implemented using Nextflow, enabling streamlined execution across different computational environments.
+FMP-NimaGen reports the mtDNA haplotype of a sample, with its point and length
+heteroplasmy, from reads of the IDseek® Mitochondrial DNA Full Genome Kit of
+NimaGen. It is written in [Nextflow](https://www.nextflow.io).
 
 ## Table of Contents
 
+- [Quick Start](#quick-start)  
 - [Overview](#overview)  
+- [Input](#input)  
 - [Installation and Setup](#installation-and-setup)  
   - [Nextflow Requirements and Installation](#nextflow-requirements-and-installation)  
   - [Clone the Repository](#clone-the-repository)  
-  - [Install rtn](#install-rtn)  
-  - [Organize Input Data](#organize-input-data)  
+  - [Install rtn (only for Conda)](#install-rtn-only-for-conda)  
 - [Running the Pipeline](#running-the-pipeline)  
-  - [Running Locally with Conda (Recommended)](#running-locally-with-conda-recommended)  
-  - [Running with Docker or Singularity](#running-with-docker-or-singularity)  
-- [Input and Output](#input-and-output)  
+  - [Running with Docker or Singularity (Recommended)](#running-with-docker-or-singularity-recommended)  
+  - [Running with Conda](#running-with-conda)  
+  - [Resuming and Limiting a Run](#resuming-and-limiting-a-run)  
+- [Output](#output)  
 - [Reading the Report](#reading-the-report)  
 - [Main Options](#main-options)  
 - [Configuration](#configuration)  
@@ -24,6 +28,36 @@ This pipeline processes mitochondrial DNA (mtDNA) sequencing data generated usin
 - [Contributing](#contributing)  
 - [Contact](#contact)  
 - [License](#license)  
+
+## Quick Start
+
+You need Linux, [Nextflow](#nextflow-requirements-and-installation) (with Java 17
+or later) and Docker or Singularity. The pipeline is tested on x86-64 Linux; see
+[Running with Docker or Singularity](#running-with-docker-or-singularity-recommended)
+for macOS.
+
+```bash
+git clone --depth 1 https://github.com/PeterResutik/FMP-NimaGen.git
+cd FMP-NimaGen
+
+# a test run on a 2800M control (a few minutes)
+nextflow run main.nf -profile test,docker --outdir results_test
+
+# your own run: put its folder, with all its files, into raw_data/ and give its name
+nextflow run main.nf -profile docker --run my_run
+```
+
+With Singularity, write `singularity` instead of `docker`. The test run's report,
+`results_test/p13_report/2800M-DVJ49_S1_L001_separate_frame.xlsx`, should show
+the 2800M haplotype, with these calls above 50%: T152C, A263G, -315.1C, T477C,
+A750G, A1438G, G3010A, A4769G, A8860G, A15326G and T16519C. The results of your
+run go to `results/my_run/`.
+
+The first run with your own reads builds an index of the human mitogenomes in
+`resources/rtn_files/humans/` (about 20 minutes and 2.7 GB), so the pipeline
+folder must be writable. Later runs reuse it.
+[Input](#input) says what the reads must look like, and [Reading the
+Report](#reading-the-report) what the report's columns mean.
 
 ## Overview
 
@@ -39,6 +73,27 @@ The pipeline automates the following steps:
 8. **Report** (`p13`): FDSTOOLS' calls are written in one notation into one Excel table per sample.  
 
 Each step is a module in `modules/` (one Nextflow process per file), numbered in the order the steps run (`p00` to `p13`); `main.nf` connects them, and each result folder has the name of its step.
+
+## Input
+
+- **Kit:** the IDseek® Mitochondrial DNA Full Genome Kit of NimaGen (IDS-MTC96),
+  which amplifies the mtDNA in 100 overlapping amplicons in two primer pools. The
+  primer files in `resources/primers/` are those of this kit.
+- **Reads:** paired-end FASTQ files of an Illumina MiSeq, 2 × 226 cycles, named
+  `<sample>_R1_001.fastq.gz` and `<sample>_R2_001.fastq.gz`. The names the MiSeq
+  writes, such as `sample1_S1_L001_R1_001.fastq.gz`, fit as they are. For another
+  read length, set `--max_overlap` to it.
+- **Where they go:** put the run's folder, with all its files, into `raw_data/` and
+  give its name: `--run my_run` takes the read pairs in `raw_data/my_run/`, at its
+  top or in any subfolder, and writes the results to `results/my_run/`. Every
+  sample needs exactly one R1 and one R2 file there; otherwise the run stops at
+  the start and names the sample. For reads elsewhere, `--reads` takes a pattern
+  in quotes, e.g. `--reads '/path/to/fastq/*_{R1,R2}_001.fastq.gz'`, and
+  `--outdir` the folder of the results.
+- **Undetermined reads:** files that start with `Undetermined` are left out, and
+  the log says so; `--undetermined true` runs them like a sample.
+- **Controls:** negative and positive controls are run like samples. A negative
+  control without reads gives a report that says so.
 
 ## Installation and Setup
 
@@ -82,14 +137,18 @@ nextflow -version
 ### Clone the Repository
 
 ```bash
-git clone https://github.com/PeterResutik/FMP-NimaGen.git
+git clone --depth 1 https://github.com/PeterResutik/FMP-NimaGen.git
 cd FMP-NimaGen
 ```
 
-### Install rtn
+This is the latest release; `--branch v0.7.0`, for example, gives that version.
+`--depth 1` leaves out the history, about 380 MB.
 
-The NUMT filter runs [rtn](https://github.com/Ahhgust/RtN), which is not part of the
-conda environment. Build it from the fork with three fixes to how rtn scores reads
+### Install rtn (only for Conda)
+
+The Docker image holds rtn; with Conda, build it yourself. The NUMT filter runs
+[rtn](https://github.com/Ahhgust/RtN), which is not part of the conda environment.
+Build it from the fork with three fixes to how rtn scores reads
 (it uses base qualities, which `--rtn_positions` needs, and no longer drops reads
 with length variants in the C-stretches); this is tested on Linux:
 
@@ -108,50 +167,16 @@ rtn as released also runs with the pipeline, but without the fixes: it ignores b
 qualities, so `--rtn_positions` has no effect, and it drops some reads with length
 variants.
 
-### Organize Input Data
-
-Place your raw sequencing files into the expected directory:
-
-```bash
-mkdir -p raw_data
-cp /path/to/your/FASTQ/*fastq.gz raw_data/
-```
-
 ## Running the Pipeline
 
-### Running Locally with Conda (Recommended)
-
-This is the way the pipeline is tested:
-
-1. Ensure you have [Miniconda](https://docs.conda.io/en/latest/miniconda.html) or [Conda](https://docs.conda.io/en/latest/) installed.
-2. Create the environment:
-
-```bash
-conda env create -f FMP-NimaGen.yml
-```
-
-3. Activate the environment and run the pipeline:
-
-```bash
-conda activate FMP-NimaGen
-nextflow run main.nf -profile local
-```
-
-The first run needs internet access: FDSTOOLS downloads the chrM reference
-sequence from Ensembl and keeps it in `~/.strnaming-cache`.
-
-To resume a previous run and skip already completed steps, add `-resume`.
-Nextflow runs as many tasks at once as the computer has cores; to keep the
-computer responsive during a run, limit them with `-qs`, e.g. `-qs 4`.
-
-### Running with Docker or Singularity
+### Running with Docker or Singularity (Recommended)
 
 The image `peterresutik/nimagen-pipeline:0.7.0` holds every tool the pipeline
-runs (the Conda environment and rtn with its three fixes); Nextflow, Java and the
-pipeline folder stay outside it. FDSTOOLS downloads the chrM reference sequence
-from Ensembl the first time it runs and keeps it in `~/.strnaming-cache`; the
-image already holds it, so the containers need neither internet access nor a
-home folder. With Docker:
+runs (the Conda environment and rtn with its three fixes), and GitHub runs the
+tests in it. Nextflow, Java and the pipeline folder stay outside it. FDSTOOLS
+downloads the chrM reference sequence from Ensembl the first time it runs and
+keeps it in `~/.strnaming-cache`; the image already holds it, so the containers
+need neither internet access nor a home folder. With Docker:
 
 ```bash
 nextflow run main.nf -profile docker
@@ -179,10 +204,38 @@ yourself:
 docker build --platform linux/amd64 -t peterresutik/nimagen-pipeline:0.7.0 .
 ```
 
-## Input and Output
+### Running with Conda
 
-Read files must be named `<sample>_R1_001.fastq.gz` and `<sample>_R2_001.fastq.gz`
-and are taken from `raw_data/` by default. Results go to `results/`:
+With the tools of `FMP-NimaGen.yml` and rtn built from the fork (see [Install rtn
+(only for Conda)](#install-rtn-only-for-conda)), which is not possible on Apple
+Silicon:
+
+1. Ensure you have [Miniconda](https://docs.conda.io/en/latest/miniconda.html) or [Conda](https://docs.conda.io/en/latest/) installed.
+2. Create the environment:
+
+```bash
+conda env create -f FMP-NimaGen.yml
+```
+
+3. Activate the environment and run the pipeline:
+
+```bash
+conda activate FMP-NimaGen
+nextflow run main.nf -profile local
+```
+
+The first run needs internet access: FDSTOOLS downloads the chrM reference
+sequence from Ensembl and keeps it in `~/.strnaming-cache`.
+
+### Resuming and Limiting a Run
+
+To resume a previous run and skip already completed steps, add `-resume`.
+Nextflow runs as many tasks at once as the computer has cores; to keep the
+computer responsive during a run, limit them with `-qs`, e.g. `-qs 4`.
+
+## Output
+
+Results go to `results/` (`--outdir`), or to `results/<run>/` with `--run`:
 
 | Folder | Contents |
 |---|---|
@@ -311,8 +364,10 @@ its own controls, or add them to the shipped one: see
 
 | Option | Default | Meaning |
 |---|---|---|
-| `--reads` | `raw_data/*_{R1,R2}_001.fastq.gz` | input files |
-| `--outdir` | `results` | output folder |
+| `--run` | none | a run's folder in `raw_data/`: its read pairs, in any subfolder, instead of `--reads` |
+| `--reads` | `raw_data/*_{R1,R2}_001.fastq.gz` | input files, when there is no `--run` |
+| `--undetermined` | `false` | `true` runs the `Undetermined_*` files like a sample; otherwise they are left out |
+| `--outdir` | `results`, or `results/<run>` with `--run` | output folder |
 | `--min_vf_FDS` | 2 | a base counts as present from this share (%) |
 | `--minimum` | 2 | FDSTOOLS counts a sequence only if at least this many reads have it |
 | `--baseQ` | 30 | the lowest base quality FDSTOOLS trusts: a read that differs from a more common sequence of the same length only at lower-quality bases counts for that sequence; 0 trusts every base |
@@ -345,10 +400,10 @@ the start of each run and saved in `p00_parameters.txt`.
 ### Profiles
 
 * `-profile local`: runs the tools installed in the active Conda environment (`FMP-NimaGen.yml`) and rtn.
-* `-profile docker`: runs every tool in the Docker image (see Running with Docker or Singularity).
+* `-profile docker`: runs every tool in the Docker image (see [Running with Docker or Singularity](#running-with-docker-or-singularity-recommended)).
 * `-profile singularity`: the same image with Singularity or Apptainer.
 * `-profile test`: a small run on the 2800M control in `tests/data/`, with a small
-  humans file, in about a minute; together with one of the above, e.g.
+  humans file, in a few minutes; together with one of the above, e.g.
   `nextflow run main.nf -profile test,docker`. A way to try the pipeline.
 
 ## Tests
@@ -381,12 +436,11 @@ samples are in `tests/simulation/` and `tests/evaluation/`, each with a README.
 
 ## Known Limitations
 
-- A sequencing error that comes back at the same position in many samples can
-  reach `--min_vf_FDS` and appear as a heteroplasmy. Before FDSTOOLS distrusted
-  bases below `--baseQ` (0.3.0), this happened in the samples tested at 3407,
-  3413 and 3460 (amplicon 023, whose R2 loses quality after its first cycles),
-  at 8541 (amplicon 053) and at 10231 and 10266 (amplicon 063), at up to 4%.
-  A higher detection threshold (`--min_vf_FDS`) leaves them out.
+- A sequencing error of good base quality that comes back at the same position in
+  many samples cannot be told from a heteroplasmy. FDSTOOLS distrusts bases below
+  `--baseQ`, and `depth_flag` marks the heteroplasmies that noise can reach at
+  their read depth; a higher detection threshold (`--min_vf_FDS`) leaves such calls
+  out, real ones at low shares included.
 - A variant under a primer can weaken the PCR of its amplicon, which then has
   few reads or none, and its calls rest on those few reads. Seen so far: G3834A
   under the right primer of amplicon 025 (very few reads), C16278T with A16293G
@@ -428,7 +482,7 @@ rm -r results
 
 ## Citation
 
-If this pipeline is used in research, please cite this repository and the associated tools (e.g., FDSTools, FLASH, Cutadapt, Nextflow).
+If this pipeline is used in research, please cite this repository with its version, and the tools it runs: FDSTools, RtN! (see `resources/rtn_files/numts/README.md`), BWA, SAMtools, FLASH, Cutadapt and Nextflow.
 
 ## Contributing
 
@@ -437,6 +491,7 @@ Contributions are welcome. Please open an issue or pull request via GitHub if yo
 ## Contact
 
 For support or feedback, submit an issue on the [GitHub repository](https://github.com/PeterResutik/FMP-NimaGen).
+To run the pipeline on a cluster, contact us the same way.
 
 ## License
 

@@ -17,6 +17,10 @@ This project follows [Semantic Versioning](https://semver.org) and uses the [Kee
 ### Changed
 - Read files whose name starts with `Undetermined` are left out, with a line in
   the log.
+- README: a Quick Start at the top, a section on the input (the kit, the run's
+  folder, the read files, the Undetermined files, controls) and a note on the
+  index the first run builds. Docker or Singularity is now the recommended way to
+  run the pipeline.
 
 ## [0.7.0] – 2026-11-30
 

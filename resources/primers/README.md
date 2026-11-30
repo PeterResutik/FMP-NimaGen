@@ -1,7 +1,7 @@
 # Primers and amplicons
 
-The kit (NimaGen IDS-MTC, whole mtDNA) amplifies 100 overlapping amplicons in
-two pools (pA, pB). The bases under one amplicon's primers lie in the insert of
+The IDseek® Mitochondrial DNA Full Genome Kit of NimaGen (IDS-MTC96) amplifies
+100 overlapping amplicons in two pools (pA, pB). The bases under one amplicon's primers lie in the insert of
 a neighbouring amplicon, so every position is read without primer bases
 somewhere.
 
