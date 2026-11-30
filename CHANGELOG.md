@@ -27,6 +27,12 @@ This project follows [Semantic Versioning](https://semver.org) and uses the [Kee
   spelled by the report's rules. `resources/pathogenic/build_list.py` builds a
   newer list from MITOMAP's database dump. `--pathogenic false` leaves the
   column out.
+- `resources/pathogenic/mitomap_confirmed_2026-11-18.bed`: the variants of the
+  list as a BED file, to load in IGV next to the BAMs, so that a variant seen in
+  the reads can be checked against the list. Each variant is named as the
+  report writes it; a deletion or insertion covers every position of its run of
+  equal bases where the mapping may place it. `build_bed.py` builds the BED
+  file of another list.
 - A column `depth_flag` in the report, after `vf_FDS`: a point heteroplasmy
   whose least common base is not above the depth rule at its read depth gets
   the share it would need to be above (e.g. `4.77`); nothing is removed. The

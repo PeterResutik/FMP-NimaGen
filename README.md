@@ -205,7 +205,9 @@ can be seen next to the kept ones:
 A removed read has MAPQ 0, and every read has a tag `ZF` with the reason. In IGV,
 group or colour the alignments by the tag `ZF`. IGV shows at most 100 reads per
 50 bases by default, so most removed reads stay hidden at a high depth; to see
-them all, untick "Downsample reads" (View, Preferences, Alignments).
+them all, untick "Downsample reads" (View, Preferences, Alignments). To see
+where the variants of `--pathogenic_list` lie, load
+`resources/pathogenic/mitomap_confirmed_2026-11-18.bed` as well.
 
 | `ZF` | Meaning |
 |---|---|

@@ -12,17 +12,26 @@ variant (`-` for a deletion) and MITOMAP's name of it. The report spells each
 variant by the same rules as its own rows, so a deletion in a run of equal bases
 matches wherever MITOMAP placed it.
 
+`mitomap_confirmed_2026-11-18.bed` holds the same variants as a BED file, to
+load in IGV next to the BAMs, like the primer sites in
+`../amplicon_bed/NimaGen_primers.bed`. A variant seen in the reads can then be
+checked against the list. Each variant is named as the report writes it (e.g.
+`C3571-` for m.3571del; the changes of a variant of several are joined by `+`).
+A deletion or insertion covers every position of its run of equal bases where
+the mapping may place it.
+
 ## Building the list again
 
 ```bash
 curl -L -o mitomap.dump.sql.gz https://mitomap.org/downloads/mitomap.dump.sql.gz
 python build_list.py mitomap.dump.sql.gz YYYY-MM-DD > mitomap_confirmed_YYYY-MM-DD.tsv
+python build_bed.py mitomap_confirmed_YYYY-MM-DD.tsv ../rCRS/rCRS_NimaGen.fasta > mitomap_confirmed_YYYY-MM-DD.bed
 rm mitomap.dump.sql.gz
 ```
 
 `YYYY-MM-DD` is the date of the dump. The script reads only the two variant
 tables; the dump holds others too, so delete it afterwards. Give the new file to
-the pipeline with `--pathogenic_list`.
+the pipeline with `--pathogenic_list`, and load its BED file in IGV.
 
 ## Source
 
