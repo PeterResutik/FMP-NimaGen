@@ -265,9 +265,10 @@ them: `resources/pathogenic/` has the list as a BED file to load next to the BAM
 FDSTOOLS gives the reads and the share of the variant (`rd_FDS`, `vf_FDS`);
 the reads without it follow from `rd_total_FDS`. Reads that run from one
 amplicon's left primer to the right primer of the next amplicon in the same
-primer pool (001 to 003, 002 to 004, 098 to 100) are whole mtDNA molecules,
-but FDSTOOLS cannot assign them to one amplicon, so they do not count towards
-its depth.
+primer pool (001 to 003, 002 to 004, 003 to 005, 098 to 100) are whole mtDNA
+molecules. FDSTOOLS counts such a read for every amplicon whose two primers it
+holds: a read from 001 to 003 counts for 001, 002 and 003, and where two of
+these amplicons overlap, it counts twice in `rd_total_FDS`.
 
 ### Colours
 

@@ -63,6 +63,9 @@ This project follows [Semantic Versioning](https://semver.org) and uses the [Kee
   `--outdir`, no longer stops the run: Nextflow writes the parameter log
   (`p00_parameters.txt`) itself instead of a shell command. Its lines are
   indented as in the log printed at the start of the run.
+- README, Reading the Report: a read that runs from one amplicon to the next
+  amplicon of the same primer pool counts for every amplicon whose two primers
+  it holds. The README said that FDSTOOLS cannot assign such reads.
 
 ## [0.6.0] – 2026-11-24
 
