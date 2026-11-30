@@ -254,7 +254,13 @@ molecule is the same.
 | `variant_note` | remarks; not written with `--variant_note false` |
 | `dominant_molecule` | in 16180–16193, 300–315 and 57–60: what the molecule with the most reads carries at this position, with that molecule's share of the reads, e.g. `-16193.1C (40.9%)`; empty if it carries no change there |
 | `marker`, `marker_range`, `num_markers` | the amplicons FDSTOOLS' depth and frequency come from (every amplicon with reads covering the position), their ranges, and their number |
-| `pathogenic` | `yes` when the row carries a variant of `--pathogenic_list` (MITOMAP's confirmed disease variants, see `resources/pathogenic/`), also as one base of a point heteroplasmy; such variants can then be left out of the haplotype; not written with `--pathogenic false` |
+| `pathogenic` | `yes` when the row carries a variant of `--pathogenic_list` (MITOMAP's confirmed disease variants, see `resources/pathogenic/`), also as one base of a point heteroplasmy; such variants can then be left out of the haplotype; not written with `--pathogenic remove` or `false` |
+
+With `--pathogenic remove`, the rows that carry a variant of the list are left
+out, a point heteroplasmy with such a base included, and every report says so
+in a note under its table, whether or not the sample had such a variant. A
+variant that IGV shows in the reads but the report does not may be one of
+them: `resources/pathogenic/` has the list as a BED file to load next to the BAMs.
 
 FDSTOOLS gives the reads and the share of the variant (`rd_FDS`, `vf_FDS`);
 the reads without it follow from `rd_total_FDS`. Reads that run from one
@@ -314,8 +320,8 @@ its own controls, or add them to the shipped one: see
 | `--depth` | 20 | amplicons with fewer reads are marked LOW |
 | `--frame` | `separate` | how 16180–16193 and 300–315 are written: `separate` or `shared` |
 | `--variant_note` | `true` | `false` leaves the `variant_note` column out of the report |
-| `--pathogenic` | `true` | `false` leaves the `pathogenic` column out of the report |
-| `--pathogenic_list` | `resources/pathogenic/mitomap_confirmed_2026-11-18.tsv` | the variants marked in the `pathogenic` column; `resources/pathogenic/README.md` says how to build a newer list |
+| `--pathogenic` | `flag` | `flag` marks the rows that carry a variant of `--pathogenic_list` in the column `pathogenic`; `remove` leaves these rows out of the report, and a note under the table says so; `false` does neither |
+| `--pathogenic_list` | `resources/pathogenic/mitomap_confirmed_2026-11-18.tsv` | the variants `--pathogenic` marks or leaves out; `resources/pathogenic/README.md` says how to build a newer list |
 | `--depth_flag` | `true` | `false` leaves the `depth_flag` column out of the report |
 | `--noise_model` | `resources/noise_model/2800M_8controls.tsv` | the control samples the [depth rule](#depth-rule) comes from; several files, comma-separated, are pooled |
 | `--depth_risk` | 100 | the depth rule allows a false point heteroplasmy in at most 1 in this many samples, e.g. 1000 |

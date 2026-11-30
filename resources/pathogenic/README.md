@@ -5,7 +5,8 @@ gives the status Cfrm (confirmed), from its tables of coding/control-region
 variants and of rRNA/tRNA variants, as of MITOMAP's database dump of
 18 November 2026. The report marks a row `pathogenic = yes` when it carries one
 of them (`--pathogenic_list`), so that such variants can be left out of a
-haplotype, e.g. before it is shared or added to a database.
+haplotype, e.g. before it is shared or added to a database; with
+`--pathogenic remove` it leaves such rows out.
 
 Each line gives the rCRS position, the rCRS bases there, the bases of the
 variant (`-` for a deletion) and MITOMAP's name of it. The report spells each

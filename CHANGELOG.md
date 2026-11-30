@@ -25,8 +25,9 @@ This project follows [Semantic Versioning](https://semver.org) and uses the [Kee
   as one base of a point heteroplasmy, so that such variants can be left out of
   a haplotype. Insertions and deletions are matched after both sides are
   spelled by the report's rules. `resources/pathogenic/build_list.py` builds a
-  newer list from MITOMAP's database dump. `--pathogenic false` leaves the
-  column out.
+  newer list from MITOMAP's database dump. `--pathogenic remove` leaves these
+  rows out of the report instead, and a note under the table of every report
+  says so; `--pathogenic false` does neither.
 - `resources/pathogenic/mitomap_confirmed_2026-11-18.bed`: the variants of the
   list as a BED file, to load in IGV next to the BAMs, so that a variant seen in
   the reads can be checked against the list. Each variant is named as the

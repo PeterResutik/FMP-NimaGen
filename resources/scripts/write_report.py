@@ -5,6 +5,7 @@ import pandas as pd
 import re
 import sys
 import traceback
+from pathlib import Path
 from openpyxl import load_workbook
 from openpyxl.styles import Alignment, PatternFill, Border, Side
 
@@ -293,6 +294,20 @@ def fdstools_report(file_fdstools: str, min_vf: float = 5.0, marker_map: str = N
     return df
 
 
+def pathogenic_note(list_path):
+    """The note under the table of every report written with --pathogenic remove: the same whatever the sample holds."""
+    return (f"Variants of {Path(list_path).name} are not reported (--pathogenic remove); "
+            f"{Path(list_path).stem}.bed, next to the list, shows where they lie.")
+
+
+def add_note(excel_path, note):
+    """A line of text under the table, after an empty row."""
+    wb = load_workbook(excel_path)
+    ws = wb.active
+    ws.cell(row=ws.max_row + 2, column=1, value=note)
+    wb.save(excel_path)
+
+
 def apply_excel_styles(excel_path: str):
     try:
         wb = load_workbook(excel_path)
@@ -356,7 +371,9 @@ if __name__ == "__main__":
     parser.add_argument("--min_vf", type=float, default=5.0, help="Minor allele frequency threshold: where FDSTOOLS writes a position's bases on separate rows, rCRS counts as present when its share reaches min_vf")
     parser.add_argument("--marker_map", help="FDSTOOLS library file, for amplicon names and ranges")
     parser.add_argument("--variant_note", choices=["true", "false"], default="true", help="false: the report has no variant_note column")
-    parser.add_argument("--pathogenic", choices=["true", "false"], default="true", help="false: the report has no pathogenic column")
+    parser.add_argument("--pathogenic", choices=["flag", "remove", "false"], default="flag",
+                        help="flag: a row carrying a variant of --pathogenic_list gets pathogenic = yes; remove: such rows are "
+                             "left out, and a note under the table says so; false: neither")
     parser.add_argument("--pathogenic_list", help="pathogenic variants (resources/pathogenic/): a row carrying one gets pathogenic = yes")
     parser.add_argument("--reference", help="rCRS FASTA, needed with --pathogenic_list and --noise_model")
     parser.add_argument("--depth_flag", choices=["true", "false"], default="true", help="false: the report has no depth_flag column")
@@ -369,6 +386,8 @@ if __name__ == "__main__":
         args.pathogenic_list = None
     if args.pathogenic_list and not args.reference:
         parser.error("--pathogenic_list needs --reference")
+    if args.pathogenic == "remove" and not args.pathogenic_list:
+        parser.error("--pathogenic remove needs --pathogenic_list")
     if args.depth_flag == "false":
         args.noise_model = None
     if args.noise_model and not (args.reference and args.marker_map):
@@ -384,11 +403,15 @@ if __name__ == "__main__":
                                  rule)
         if report.empty:
             pd.DataFrame([["No variants detected (negative control / H2O)"]]).to_excel(args.output_file, index=False, header=False, engine="openpyxl")
+            if args.pathogenic == "remove":
+                add_note(args.output_file, pathogenic_note(args.pathogenic_list))
             print(f"Empty output written to: {args.output_file}")
             sys.exit(0)
         report.drop(columns=["ID", "is_noise_or_low_frq"], errors="ignore", inplace=True)
         if args.variant_note == "false":
             report = report.drop(columns=["variant_note"], errors="ignore")
+        if args.pathogenic == "remove":
+            report = report[report["pathogenic"] != "yes"].drop(columns=["pathogenic"])
         report.to_excel(args.output_file, index=False, engine="openpyxl")
         print(f"Report saved to: {args.output_file}")
     except Exception:
@@ -398,6 +421,8 @@ if __name__ == "__main__":
 
     try:
         apply_excel_styles(args.output_file)
+        if args.pathogenic == "remove":
+            add_note(args.output_file, pathogenic_note(args.pathogenic_list))
         print("Excel styling completed successfully.")
     except Exception:
         traceback.print_exc()

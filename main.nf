@@ -71,7 +71,7 @@ workflow {
          --lh_thresh                      : $params.lh_thresh # Length variants: under it not reported, up to 100 minus it lowercase, above uppercase
          --frame                          : $params.frame # separate (run lengths) or shared (laid from the left) for 16180-16193 and 300-315
          --variant_note                   : $params.variant_note # false: the report has no variant_note column
-         --pathogenic                     : $params.pathogenic # false: the report has no pathogenic column
+         --pathogenic                     : $params.pathogenic # flag: listed variants marked in a column; remove: left out of the report; false: neither
          --pathogenic_list                : ${relativePath(params.pathogenic_list)} # Confirmed disease variants (MITOMAP)
          --depth_flag                     : $params.depth_flag # false: the report has no depth_flag column
          --noise_model                    : ${relativePath(params.noise_model)} # Control samples for the depth rule
@@ -89,6 +89,7 @@ workflow {
     assert params.reads : "Missing input reads"
     assert file(params.humans_index_dir).exists() : "Humans index directory does not exist"
     assert params.rtn_positions.toString() == 'none' || file(params.rtn_positions).exists() : "rtn positions file does not exist"
+    assert params.pathogenic.toString() in ['flag', 'remove', 'false'] : "--pathogenic is flag, remove or false"
 
     channel
         .fromFilePairs(params.reads, checkIfExists: true)

@@ -212,11 +212,50 @@ def test_script_without_a_list_has_no_pathogenic_column(tmp_path):
     assert "pathogenic" not in header
 
 
-@pytest.mark.parametrize("pathogenic, written", [("true", True), ("false", False)])
+@pytest.mark.parametrize("pathogenic, written", [("flag", True), ("remove", False), ("false", False)])
 def test_script_leaves_out_the_pathogenic_column(tmp_path, reference_fasta, pathogenic, written):
     header, _rows = run_script(tmp_path, [fds("G11778A", 100.0, 900, "mtNG_005")], "--pathogenic", pathogenic,
                                "--pathogenic_list", PATHOGENIC, "--reference", str(reference_fasta))
     assert ("pathogenic" in header) == written
+
+
+NOTE = ("Variants of mitomap_confirmed_2026-11-18.tsv are not reported (--pathogenic remove); "
+        "mitomap_confirmed_2026-11-18.bed, next to the list, shows where they lie.")
+
+
+def test_remove_leaves_out_the_pathogenic_rows_and_says_so(tmp_path, reference_fasta):
+    rows = [fds("A263G", 100.0, 900, "mtNG_002"), fds("G11778A", 100.0, 900, "mtNG_005"),
+            fds_bases("A3243R", "G 20", "G 180", 900, "mtNG_005"), fds_low("mtNG_001", 6)]
+    _header, out = run_script(tmp_path, rows, "--pathogenic", "remove", "--pathogenic_list", PATHOGENIC,
+                              "--reference", str(reference_fasta))
+    first = [r[0].value for r in out]
+    assert first == ["A263G", "LOW", None, NOTE]                    # the table, an empty row, the note
+
+
+def test_remove_writes_the_note_whatever_the_sample_holds(tmp_path, reference_fasta):
+    _header, out = run_script(tmp_path, [fds("A263G", 100.0, 900, "mtNG_002")], "--pathogenic", "remove",
+                              "--pathogenic_list", PATHOGENIC, "--reference", str(reference_fasta))
+    assert [r[0].value for r in out] == ["A263G", None, NOTE]
+
+
+def test_remove_writes_the_note_also_without_variants(tmp_path, reference_fasta):
+    _fds_file, library = write_inputs(tmp_path, [fds("A263G", 100.0, 900, "mtNG_002")])
+    empty = tmp_path / "empty.txt"
+    empty.write_text("FDSTOOLS\tvf_FDS\trd_FDS\trd_total_FDS\tmarker\tmarker_range\tnum_markers\n")
+    xlsx = tmp_path / "report.xlsx"
+    subprocess.run([sys.executable, wr.__file__, str(empty), str(xlsx), "--marker_map", str(library),
+                    "--pathogenic", "remove", "--pathogenic_list", PATHOGENIC, "--reference", str(reference_fasta)],
+                   check=True)
+    values = [r[0].value for r in load_workbook(xlsx).active.iter_rows()]
+    assert values == ["No variants detected (negative control / H2O)", None, NOTE]
+
+
+def test_pathogenic_takes_flag_remove_or_false(tmp_path, reference_fasta):
+    fds_file, library = write_inputs(tmp_path, [fds("A263G", 100.0, 900, "mtNG_002")])
+    done = subprocess.run([sys.executable, wr.__file__, str(fds_file), str(tmp_path / "r.xlsx"), "--marker_map",
+                           str(library), "--pathogenic", "true", "--pathogenic_list", PATHOGENIC,
+                           "--reference", str(reference_fasta)], capture_output=True, text=True)
+    assert done.returncode != 0 and "invalid choice" in done.stderr
 
 
 class FixedRule:
