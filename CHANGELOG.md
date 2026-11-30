@@ -8,6 +8,16 @@ This project follows [Semantic Versioning](https://semver.org) and uses the [Kee
 
 ## [Unreleased]
 
+### Added
+- `--run my_run` takes the read pairs of `raw_data/my_run/`, at its top or in any
+  subfolder, and writes the results to `results/my_run/`. A sample that has not
+  exactly one R1 and one R2 file in the folder stops the run at the start.
+- `--undetermined true` runs the `Undetermined_*` files like a sample.
+
+### Changed
+- Read files whose name starts with `Undetermined` are left out, with a line in
+  the log.
+
 ## [0.7.0] – 2026-11-30
 
 - The Docker image is tagged `0.7.0`; its tools are those of `0.5.2`.

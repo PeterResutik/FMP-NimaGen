@@ -27,7 +27,8 @@ workflow {
          ==========================================
          pipeline version                 : ${workflow.manifest.version}
          --reference                      : ${relativePath(params.reference)} # mtDNA reference genome
-         --reads                          : ${relativePath(params.reads)}
+         --reads                          : ${params.run ? "raw_data/${params.run} (--run)" : relativePath(params.reads)}
+         --undetermined                   : $params.undetermined # true: Undetermined_* read files are run like a sample
          
          MERGING (with FLASH)
          --min_overlap                    : $params.min_overlap # The minimum required overlap length between two reads to provide a confident overlap (default: 10bp) 
@@ -91,9 +92,32 @@ workflow {
     assert params.rtn_positions.toString() == 'none' || file(params.rtn_positions).exists() : "rtn positions file does not exist"
     assert params.pathogenic.toString() in ['flag', 'remove', 'false'] : "--pathogenic is flag, remove or false"
 
+    // --run: every read pair of the run's folder, at its top or in subfolders; otherwise --reads
+    def run_folder = "${projectDir}/raw_data/${params.run}"
+    assert !params.run || file(run_folder).isDirectory() : "--run: there is no folder raw_data/${params.run}"
+    def patterns = params.run ?
+        ["${run_folder}/*_{R1,R2}_001.fastq.gz", "${run_folder}/**/*_{R1,R2}_001.fastq.gz"].findAll { pattern -> files(pattern) } :
+        [params.reads]
+    assert patterns : "--run: no *_{R1,R2}_001.fastq.gz files in raw_data/${params.run}"
+    if (params.run) {
+        def by_sample = patterns.collectMany { pattern -> files(pattern) }.groupBy { f -> f.name.replaceAll(/_R[12]_001\.fastq\.gz$/, '') }
+        def wrong = by_sample.findAll { name, reads ->
+            (params.undetermined.toString().toBoolean() || !name.startsWith('Undetermined')) &&
+                reads*.name.sort() != [name + '_R1_001.fastq.gz', name + '_R2_001.fastq.gz']
+        }.keySet()
+        assert !wrong : "--run: not exactly one R1 and one R2 file in raw_data/${params.run}: ${wrong.join(', ')}"
+    }
+
+    // Undetermined reads are not a sample
     channel
-        .fromFilePairs(params.reads, checkIfExists: true)
-        .set { read_pairs_ch }
+        .fromFilePairs(patterns, checkIfExists: true)
+        .branch { sample_id, _reads ->
+            undetermined: sample_id.startsWith('Undetermined') && !params.undetermined.toString().toBoolean()
+            sample: true
+        }
+        .set { pairs }
+    pairs.undetermined.subscribe { sample_id, _reads -> log.info "Left out: ${sample_id} (--undetermined true runs it)" }
+    read_pairs_ch = pairs.sample.ifEmpty { error "No read pairs to run (Undetermined files are left out)" }
 
     humans_index_ch = channel.value(file(params.humans_index_dir))
     numts_index_ch  = channel.value(file(params.numts_index_dir))
