@@ -8,6 +8,10 @@ This project follows [Semantic Versioning](https://semver.org) and uses the [Kee
 
 ## [Unreleased]
 
+## [0.7.0] – 2026-11-30
+
+- The Docker image is tagged `0.7.0`; its tools are those of `0.5.2`.
+
 ### Added
 - `resources/rtn_files/numts/README.md`: where the NUMT sequences rtn uses come
   from and how to cite RtN!.
