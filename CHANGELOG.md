@@ -36,6 +36,8 @@ This project follows [Semantic Versioning](https://semver.org) and uses the [Kee
 - The run log describes `--mapQ` as what it does: reads with a lower mapping
   quality are removed, among them the reads rtn marks as NUMTs. The comments in
   `nextflow.config` name the step each option belongs to.
+- README: a section on how AI tools (ChatGPT, Claude Code) were used to develop
+  the pipeline.
 
 ### Removed
 - The option `publish_dir_mode`, which no step used: every step copies its

@@ -27,6 +27,7 @@ NimaGen. It is written in [Nextflow](https://www.nextflow.io).
 - [Citation](#citation)  
 - [Contributing](#contributing)  
 - [Contact](#contact)  
+- [Use of AI](#use-of-ai)  
 - [License](#license)  
 
 ## Quick Start
@@ -498,6 +499,14 @@ Contributions are welcome. Please open an issue or pull request via GitHub if yo
 
 For support or feedback, submit an issue on the [GitHub repository](https://github.com/PeterResutik/FMP-NimaGen).
 To run the pipeline on a cluster, contact us the same way.
+
+## Use of AI
+
+FMP-NimaGen was developed with the assistance of AI tools: versions 0.1.0 to
+0.1.4 with ChatGPT (OpenAI), and from version 0.2.0 on with Claude Code
+(Anthropic), an AI coding assistant with which code, tests and documentation
+were drafted. Every change was reviewed, tested and committed by the author,
+who is responsible for the pipeline and its results.
 
 ## License
 
