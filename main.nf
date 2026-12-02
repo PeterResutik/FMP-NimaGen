@@ -55,7 +55,7 @@ workflow {
          --numts_index_base               : $params.numts_index_base # NUMT sequences (from rtn)
          --rtn_positions                  : ${relativePath(params.rtn_positions)} # positions rtn sees at quality 2 (none = off)
          --rtn_likelihood                 : $params.rtn_likelihood # minimum likelihood of a read under the human mitogenomes (rtn -L; rtn default 1e-5)
-         --mapQ                           : $params.mapQ # Used to filter out reads assigned as NUMTs by RTN 
+         --mapQ                           : $params.mapQ # Reads with a lower mapping quality are removed, among them the reads rtn marks as NUMTs (MAPQ 0)
          --skip_numt_filter               : $params.skip_numt_filter # true: no rtn and no end-to-end check (simulated reads)
          --rtn_memory                     : $params.rtn_memory # memory per rtn task, which holds the humans index (about 2 GB)
 

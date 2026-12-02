@@ -33,6 +33,9 @@ This project follows [Semantic Versioning](https://semver.org) and uses the [Kee
   Docker.
 - git ignores `raw_data/`, the results folders, and the humans list that the
   first run unpacks and indexes.
+- The run log describes `--mapQ` as what it does: reads with a lower mapping
+  quality are removed, among them the reads rtn marks as NUMTs. The comments in
+  `nextflow.config` name the step each option belongs to.
 
 ## [0.7.0] – 2026-11-30
 
