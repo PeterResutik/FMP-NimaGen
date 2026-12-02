@@ -8,6 +8,10 @@ This project follows [Semantic Versioning](https://semver.org) and uses the [Kee
 
 ## [Unreleased]
 
+## [0.8.0] – 2026-12-02
+
+- The Docker image is tagged `0.8.0`; its tools are those of `0.5.2`.
+
 ### Added
 - `--run my_run` takes the read pairs of `raw_data/my_run/`, at its top or in any
   subfolder, and writes the results to `results/my_run/`. A sample that has not
