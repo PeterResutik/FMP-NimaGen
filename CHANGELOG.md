@@ -15,6 +15,11 @@ This project follows [Semantic Versioning](https://semver.org) and uses the [Kee
 - `--undetermined true` runs the `Undetermined_*` files like a sample.
 
 ### Changed
+- Reads that span two amplicons of a primer pool are left out:
+  `--maximum_length` is 300 (was 600). FDSTOOLS counts such a read for every
+  amplicon whose two primers it holds, so at the positions where two of these
+  amplicons overlap the same read counted twice. The read depth of amplicons
+  001 to 004 and 098 to 100 is lower than before.
 - Read files whose name starts with `Undetermined` are left out, with a line in
   the log.
 - README: a Quick Start at the top, a section on the input (the kit, the run's

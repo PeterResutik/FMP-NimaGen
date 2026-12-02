@@ -65,7 +65,7 @@ The pipeline automates the following steps:
 
 1. **Mapping and soft-clip removal** (`p03`–`p04`): read pairs are mapped to rCRS with bwa, and soft-clipped bases are removed.  
 2. **Read merging** (`p05`): FLASH merges each read pair into one read.  
-3. **Primer trimming** (`p06`): Cutadapt removes the primers and drops reads without a primer or outside the length limits. The primer files are described in `resources/primers/README.md`.  
+3. **Primer trimming** (`p06`): Cutadapt removes the primers and drops reads without a primer or outside the length limits (`--minimum_length`, `--maximum_length`), among them the reads that span two amplicons of a primer pool (see [Reading the Report](#reading-the-report)). The primer files are described in `resources/primers/README.md`.  
 4. **Mapping** (`p07`–`p08`): the merged reads are mapped to rCRS with their primers (for FDSTOOLS) and without (for rtn).  
 5. **NUMT filtering** (`p09`–`p10`): rtn removes reads that no human mitogenome in `humans_NimaGen_2026-10-30.fa` explains closely enough (`--rtn_likelihood`), which removes reads from nuclear copies of mtDNA (NUMTs); reads below `--mapQ` are removed too, and so are reads that the mapping cannot align end to end, as rtn judges only the aligned part of a read. rtn judges the reads without their primers (`p09`); `p10` keeps the same reads, by name, for FDSTOOLS. With `--rtn_positions`, rtn sees the reads at base quality 2 at chosen positions, for example the 50 positions that change most often in human mtDNA (`resources/rtn_files/positions/`), so that differences there count little; FDSTOOLS keeps the original qualities.  
 6. **Quality control** (`p11`): read depth per amplicon.  
@@ -268,7 +268,7 @@ where the variants of `--pathogenic_list` lie, load
 | `numt` | rtn removed the read: no human mitogenome explains it closely enough (`--rtn_likelihood`) |
 | `clipped` | the mapping without primers (`p08`) could not align the read end to end, e.g. a chimera that holds part of the mtDNA twice |
 | `mapq` | mapping quality below `--mapQ`, and rtn did not remove the read |
-| `trimmed` | (`p10` only) primer trimming (`p06`) removed the read, so rtn never judged it |
+| `trimmed` | (`p10` only) primer trimming (`p06`) removed the read (no primer, or shorter or longer than `--minimum_length` and `--maximum_length`), so rtn never judged it |
 | `unmapped` | (`p10` only) the read maps with its primers but not without them, so rtn never judged it |
 
 ## Reading the Report
@@ -319,9 +319,12 @@ FDSTOOLS gives the reads and the share of the variant (`rd_FDS`, `vf_FDS`);
 the reads without it follow from `rd_total_FDS`. Reads that run from one
 amplicon's left primer to the right primer of the next amplicon in the same
 primer pool (001 to 003, 002 to 004, 003 to 005, 098 to 100) are whole mtDNA
-molecules. FDSTOOLS counts such a read for every amplicon whose two primers it
-holds: a read from 001 to 003 counts for 001, 002 and 003, and where two of
-these amplicons overlap, it counts twice in `rd_total_FDS`.
+molecules. FDSTOOLS would count such a read for every amplicon whose two primers
+it holds, and at the positions where two of these amplicons overlap it would
+count twice. The pipeline therefore leaves these reads out (`--maximum_length`
+300; without its left primer, the longest amplicon has 255 bases and the shortest
+of these products 331), so that a read counts once at each position. They have
+`ZF` `trimmed` in the BAMs of `p10`.
 
 ### Colours
 
