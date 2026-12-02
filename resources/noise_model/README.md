@@ -6,10 +6,10 @@ share of its reads, every 0.05% from 0.1 to 2% (with at least 2 reads). Each
 line of the file is one control.
 
 `2800M_8controls.tsv` holds the Promega 2800M positive controls of 8 MiSeq
-runs, named by flow cell, run through version 0.6.0 of the pipeline with
-`--minimum 1`. Left out: insertions and deletions, the C-stretches 57–60,
-300–315 and 16180–16193, and 2800M's own low-level heteroplasmies at 1282,
-2846, 8078, 10000, 12630, 14847 and 15759.
+runs, named by flow cell, run through version 0.8.0 of the pipeline (reads of
+at most 300 bases) with `--minimum 1`. Left out: insertions and deletions, the
+C-stretches 57–60, 300–315 and 16180–16193, and 2800M's own low-level
+heteroplasmies at 1282, 2846, 8078, 10000, 12630, 14847 and 15759.
 
 ## A model from your own controls
 

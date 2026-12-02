@@ -20,6 +20,9 @@ This project follows [Semantic Versioning](https://semver.org) and uses the [Kee
   amplicon whose two primers it holds, so at the positions where two of these
   amplicons overlap the same read counted twice. The read depth of amplicons
   001 to 004 and 098 to 100 is lower than before.
+- The shipped noise model (`resources/noise_model/2800M_8controls.tsv`) is
+  built again from the same 8 controls, without the reads that span two
+  amplicons.
 - Read files whose name starts with `Undetermined` are left out, with a line in
   the log.
 - README: a Quick Start at the top, a section on the input (the kit, the run's
