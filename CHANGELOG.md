@@ -31,6 +31,8 @@ This project follows [Semantic Versioning](https://semver.org) and uses the [Kee
   run the pipeline.
 - README: macOS is named next to Linux; on Apple Silicon the pipeline runs with
   Docker.
+- git ignores `raw_data/`, the results folders, and the humans list that the
+  first run unpacks and indexes.
 
 ## [0.7.0] – 2026-11-30
 

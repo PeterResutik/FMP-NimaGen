@@ -138,3 +138,12 @@ tests/data/humans/*
 .nf-test/
 .nf-test.log
 /nf-test
+
+# Your runs: their read files in raw_data/ (--run, --reads) and their results
+raw_data/
+results*/
+
+# The humans list that the first run unpacks and indexes next to the packed one
+resources/rtn_files/humans/*.fa
+resources/rtn_files/humans/*.fa.*
+!resources/rtn_files/humans/*.fa.bz2
