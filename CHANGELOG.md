@@ -29,6 +29,8 @@ This project follows [Semantic Versioning](https://semver.org) and uses the [Kee
   folder, the read files, the Undetermined files, controls) and a note on the
   index the first run builds. Docker or Singularity is now the recommended way to
   run the pipeline.
+- README: macOS is named next to Linux; on Apple Silicon the pipeline runs with
+  Docker.
 
 ## [0.7.0] – 2026-11-30
 
