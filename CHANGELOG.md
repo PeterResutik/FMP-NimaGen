@@ -37,6 +37,10 @@ This project follows [Semantic Versioning](https://semver.org) and uses the [Kee
   quality are removed, among them the reads rtn marks as NUMTs. The comments in
   `nextflow.config` name the step each option belongs to.
 
+### Removed
+- The option `publish_dir_mode`, which no step used: every step copies its
+  results into the output folder.
+
 ## [0.7.0] – 2026-11-30
 
 - The Docker image is tagged `0.7.0`; its tools are those of `0.5.2`.
