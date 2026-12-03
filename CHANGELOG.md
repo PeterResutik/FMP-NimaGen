@@ -8,6 +8,10 @@ This project follows [Semantic Versioning](https://semver.org) and uses the [Kee
 
 ## [Unreleased]
 
+### Changed
+- README: Intel Macs are named next to Apple Silicon Macs for the test run with
+  Docker.
+
 ## [0.8.0] – 2026-12-02
 
 - The Docker image is tagged `0.8.0`; its tools are those of `0.5.2`.

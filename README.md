@@ -34,8 +34,8 @@ NimaGen. It is written in [Nextflow](https://www.nextflow.io).
 
 You need Linux or macOS, [Nextflow](#nextflow-requirements-and-installation)
 (with Java 17 or later) and Docker or Singularity. The pipeline is tested on
-x86-64 Linux, and its test run also with Docker on an Apple Silicon Mac; see
-[Running with Docker or Singularity](#running-with-docker-or-singularity-recommended)
+x86-64 Linux, and its test run also with Docker on Intel and Apple Silicon Macs;
+see [Running with Docker or Singularity](#running-with-docker-or-singularity-recommended)
 for macOS.
 
 ```bash
@@ -193,11 +193,11 @@ nextflow run main.nf -profile singularity
 Nextflow pulls the image on the first run (Singularity converts it and keeps it in
 `work/singularity/`, or in `NXF_SINGULARITY_CACHEDIR` if set). The image is built
 for x86-64 Linux, because rtn's alignment library uses x86 instructions; on Apple
-Silicon, Docker runs it through emulation. On an Apple Silicon Mac with Docker
-Desktop (Rosetta emulation), the test run (`-profile test,docker`) gives the same
-report as on Linux; a full run with the whole humans index has not been tested on
-a Mac. Docker Desktop runs the containers in a virtual machine with its own
-memory limit (Settings, Resources), while Nextflow plans the rtn tasks
+Silicon, Docker runs it through emulation. With Docker Desktop, the test run
+(`-profile test,docker`) gives the same report as on Linux on an Intel Mac and on
+an Apple Silicon Mac (Rosetta emulation); a full run with the whole humans index
+has not been tested on a Mac. Docker Desktop runs the containers in a virtual machine
+with its own memory limit (Settings, Resources), while Nextflow plans the rtn tasks
 (`--rtn_memory`, 4 GB each) by the computer's memory: give Docker enough memory,
 or run fewer tasks at once with `-qs`. The image is built from lock files with the
 exact version of every package (`containers/`), so every build gets the same
