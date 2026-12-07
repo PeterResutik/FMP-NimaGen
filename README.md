@@ -173,7 +173,7 @@ variants.
 
 ### Running with Docker or Singularity (Recommended)
 
-The image `peterresutik/nimagen-pipeline:0.8.0` holds every tool the pipeline
+The image `peterresutik/nimagen-pipeline:0.9.0` holds every tool the pipeline
 runs (the Conda environment and rtn with its three fixes), and GitHub runs the
 tests in it. Nextflow, Java and the pipeline folder stay outside it. FDSTOOLS
 downloads the chrM reference sequence from Ensembl the first time it runs and
@@ -205,7 +205,7 @@ tools; `FMP-NimaGen.yml` names only the main versions. To build the image
 yourself:
 
 ```bash
-docker build --platform linux/amd64 -t peterresutik/nimagen-pipeline:0.8.0 .
+docker build --platform linux/amd64 -t peterresutik/nimagen-pipeline:0.9.0 .
 ```
 
 ### Running with Conda

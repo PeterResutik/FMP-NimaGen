@@ -8,6 +8,10 @@ This project follows [Semantic Versioning](https://semver.org) and uses the [Kee
 
 ## [Unreleased]
 
+## [0.9.0] – 2026-12-07
+
+- The Docker image is tagged `0.9.0`; its tools are those of `0.5.2`.
+
 ### Added
 - `--depth_flag remove` also leaves out the bases of a point heteroplasmy
   that are not above the depth rule. The rest of the row stays as a run at the
