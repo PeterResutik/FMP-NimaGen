@@ -215,6 +215,24 @@ def test_frame_rows_carry_the_dominant_molecule(tmp_path, reference, reference_f
     assert pd.isna(report.loc["T16217C", "dominant_molecule"])
 
 
+@pytest.mark.parametrize("frame", ["separate", "shared"])
+def test_a_point_heteroplasmy_in_or_next_to_a_region_carries_its_least_common_share(tmp_path, reference, reference_fasta,
+                                                                                    frame):
+    # 16189 lies in 16180-16193, 16176 within frames.FLANK of it: C and T 90%, rCRS 10% at each
+    sast = [("mtNG_097", "C16176T T16189C", 90), ("mtNG_097", "REF", 10)]
+    tssv = [("mtNG_097", mtng_097(reference, {16176: "T", 16189: "C"}), 90), ("mtNG_097", mtng_097(reference, {}), 10)]
+    report = run(tmp_path, sast, tssv=tssv, reference_fasta=reference_fasta, frame=frame)
+    assert row_of(report, "C16176Y")["minor_vf"] == 10.0
+    assert row_of(report, "T16189Y")["minor_vf"] == 10.0
+
+
+def test_a_length_heteroplasmy_in_a_region_has_no_least_common_share(tmp_path, reference, reference_fasta):
+    sast = [("mtNG_097", "16193.1C", 70), ("mtNG_097", "REF", 30)]
+    tssv = [("mtNG_097", mtng_097(reference, {16193: "CC"}), 70), ("mtNG_097", mtng_097(reference, {}), 30)]
+    report = run(tmp_path, sast, tssv=tssv, reference_fasta=reference_fasta)
+    assert pd.isna(row_of(report, "-16193.1c")["minor_vf"])
+
+
 def test_frame_rows_use_the_amplicon_reads_without_other_sequences(tmp_path, reference, reference_fasta):
     sast = [("mtNG_097", "T16189C", 70), ("mtNG_097", "T16189C 16193.1C", 30), ("mtNG_097", "Other sequences", 12)]
     tssv = [("mtNG_097", mtng_097(reference, {16189: "C"}), 70),

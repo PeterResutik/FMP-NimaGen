@@ -87,7 +87,8 @@ def test_flank_rows(rcrs):
                  (amplicon(rcrs, 16094, 16276, {16176: "G"}), 3)]
     rows = frames.flank_rows(sequences, 16094, 16276, R16189, rcrs, coverage=100)
     # 97% T is major; 3% G stays under min_vf; the insertion in 60% is minor
-    assert [(label, round(share)) for label, share in rows] == [("C16176T", 97), ("-16179.1c", 60)]
+    assert [(label, round(share), present) for label, share, present in rows] == [("C16176T", 97, None),
+                                                                                ("-16179.1c", 60, None)]
 
 
 def test_flank_rows_one_row_per_position(rcrs):
@@ -96,7 +97,7 @@ def test_flank_rows_one_row_per_position(rcrs):
                  (amplicon(rcrs, 16094, 16276, {16176: "G"}), 30),
                  (amplicon(rcrs, 16094, 16276, {}), 10)]
     rows = frames.flank_rows(sequences, 16094, 16276, R16189, rcrs, coverage=100)
-    assert rows == [("C16176B", {"T": 60.0, "G": 30.0})]
+    assert rows == [("C16176B", {"T": 60.0, "G": 30.0}, {"T": 60.0, "G": 30.0, "C": 10.0})]
 
 
 def test_flank_rows_rcrs_share_leaves_out_deleted_molecules(rcrs):
@@ -104,4 +105,4 @@ def test_flank_rows_rcrs_share_leaves_out_deleted_molecules(rcrs):
     sequences = [(amplicon(rcrs, 16094, 16276, {16176: "T"}), 92),
                  (amplicon(rcrs, 16094, 16276, {16176: ""}), 8)]
     rows = frames.flank_rows(sequences, 16094, 16276, R16189, rcrs, coverage=100)
-    assert rows == [("C16176T", 92.0)]
+    assert rows == [("C16176T", 92.0, None)]

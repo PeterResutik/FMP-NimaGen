@@ -219,11 +219,13 @@ def region_molecules(sequences, start, end, region, reference):
 
 
 def flank_rows(sequences, start, end, region, reference, coverage, min_vf=5.0, lh_thresh=10.0):
-    """Report rows [(label, percent)] for the changes within FLANK bases of the region,
-    summed by reads over an amplicon's sequences [(sequence, reads)]: substitutions one
-    row per position (iupac.call: bases from min_vf, rCRS what the other bases and the
+    """Report rows [(label, percent, present)] for the changes within FLANK bases of the
+    region, summed by reads over an amplicon's sequences [(sequence, reads)]: substitutions
+    one row per position (iupac.call: bases from min_vf, rCRS what the other bases and the
     deletions there leave; with several bases other than rCRS the percent is
-    {base: percent}), insertions and deletions from lh_thresh (minor in lowercase)."""
+    {base: percent}), insertions and deletions from lh_thresh (minor in lowercase).
+    present is {base: percent} of every base present, rCRS included, for a point
+    heteroplasmy (the report's depth rule judges its least common base), else None."""
     lh_floor, lh_ceiling = min(lh_thresh, 100 - lh_thresh), max(lh_thresh, 100 - lh_thresh)
     reads = Counter()
     for sequence, n in sequences:
@@ -240,32 +242,37 @@ def flank_rows(sequences, start, end, region, reference, coverage, min_vf=5.0, l
             continue
         if label.startswith("-"):
             if share >= lh_ceiling:
-                out.append((label, share))
+                out.append((label, share, None))
             elif share >= lh_floor:
-                out.append((label[:-1] + label[-1].lower(), share))
+                out.append((label[:-1] + label[-1].lower(), share, None))
         elif label.endswith("-"):
             if share >= lh_ceiling:
-                out.append((label, share))
+                out.append((label, share, None))
             elif share >= lh_floor:
-                out.append((label[:-1] + label[0].lower(), share))
+                out.append((label[:-1] + label[0].lower(), share, None))
     for site, shares in bases_at.items():
         ref = site[0]
-        found = iupac.call(ref, {**shares, ref: 100 - sum(shares.values()) - deleted_at[site]}, min_vf)
+        shares = {**shares, ref: 100 - sum(shares.values()) - deleted_at[site]}
+        found = iupac.call(ref, shares, min_vf)
         if found:
             code, others = found
-            out.append((site + code, next(iter(others.values())) if len(others) == 1 else others))
+            present = {b: s for b, s in shares.items() if s >= min_vf}
+            out.append((site + code, next(iter(others.values())) if len(others) == 1 else others,
+                        present if len(present) > 1 else None))
     return sorted(out, key=lambda r: notation.label_position(r[0]))
 
 
 def rows(region, molecules, coverage, frame, reference, min_vf=5.0, lh_thresh=10.0):
-    """Report rows [(label, percent)] for the molecules [(region bases, reads)] of one
-    sample, out of `coverage` reads. Substitutions use min_vf, the caller's floor
+    """Report rows [(label, percent, present)] for the molecules [(region bases, reads)]
+    of one sample, out of `coverage` reads. Substitutions use min_vf, the caller's floor
     (--min_vf_FDS for FDSTOOLS molecules), one row per position (iupac.call; with
     several bases other than rCRS the percent is {base: percent}), length changes lh_thresh
     (--lh_thresh; minor in lowercase). A boundary shift is a substitution in the
     shared frame and a length change in the separate frame, each with its own
     threshold; setting --min_vf equal to --lh_thresh makes both frames report the
-    same molecules."""
+    same molecules. present is {base: percent} of every base present, rCRS included,
+    for a point heteroplasmy (the report's depth rule judges its least common base),
+    else None."""
     lh_floor, lh_ceiling = min(lh_thresh, 100 - lh_thresh), max(lh_thresh, 100 - lh_thresh)
     bases_at, deleted_at, inserted_at = defaultdict(Counter), Counter(), defaultdict(Counter)
     for bases, reads in molecules:
@@ -280,22 +287,25 @@ def rows(region, molecules, coverage, frame, reference, min_vf=5.0, lh_thresh=10
     out = []
     for p in range(region.first, region.last + 1):
         ref = reference[p - 1]
-        found = iupac.call(ref, {b: 100 * n / coverage for b, n in bases_at[p].items()}, min_vf)
+        shares = {b: 100 * n / coverage for b, n in bases_at[p].items()}
+        found = iupac.call(ref, shares, min_vf)
         if found:
             code, others = found
-            out.append((f"{ref}{p}{code}", next(iter(others.values())) if len(others) == 1 else others))
+            present = {b: s for b, s in shares.items() if s >= min_vf}
+            out.append((f"{ref}{p}{code}", next(iter(others.values())) if len(others) == 1 else others,
+                        present if len(present) > 1 else None))
         share = 100 * deleted_at[p] / coverage
         if share >= lh_ceiling:
-            out.append((f"{ref}{p}-", share))
+            out.append((f"{ref}{p}-", share, None))
         elif share >= lh_floor:
-            out.append((f"{ref}{p}{ref.lower()}", share))
+            out.append((f"{ref}{p}{ref.lower()}", share, None))
     for (anchor, k), counts in sorted(inserted_at.items()):
         share = 100 * sum(counts.values()) / coverage
         b = counts.most_common(1)[0][0]
         if share >= lh_ceiling:
-            out.append((f"-{anchor}.{k}{b}", share))
+            out.append((f"-{anchor}.{k}{b}", share, None))
         elif share >= lh_floor:
-            out.append((f"-{anchor}.{k}{b.lower()}", share))
+            out.append((f"-{anchor}.{k}{b.lower()}", share, None))
     return sorted(out, key=lambda r: notation.label_position(r[0]))
 
 

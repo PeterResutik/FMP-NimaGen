@@ -11,6 +11,13 @@ This project follows [Semantic Versioning](https://semver.org) and uses the [Kee
 ### Changed
 - README: Intel Macs are named next to Apple Silicon Macs for the test run with
   Docker.
+- The depth rule now judges every point heteroplasmy, also those in
+  16180–16193, 300–315 and 57–60 and within 12 bases of them. The rows there
+  are written from the frames' alignment, which did not pass on the share of
+  the least common base, so none of them got a `depth_flag`, whatever the read
+  depth: C295Y with 2.1% of 95 reads had none, where the rule asks for about
+  5.3%. The noise model is still counted outside these regions, and length
+  heteroplasmies are still judged by `--lh_thresh` alone.
 
 ## [0.8.0] – 2026-12-02
 

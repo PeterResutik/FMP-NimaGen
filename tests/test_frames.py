@@ -31,7 +31,13 @@ def report(region, molecules, frame, rcrs):
         if isinstance(share, dict):
             return f"{label} " + ", ".join(f"{b} {s:.0f}%" for b, s in share.items())
         return label if label[-1] in "ACGT-" and share >= 90 else f"{label} {share:.0f}%"
-    return [shown(label, share) for label, share in frames.rows(region, molecules, coverage, frame, rcrs)]
+    return [shown(label, share) for label, share, _present in frames.rows(region, molecules, coverage, frame, rcrs)]
+
+
+def test_rows_give_the_shares_of_a_point_heteroplasmy(rcrs):
+    # 96 molecules as rCRS, 4 with C at 16189: T16189Y, both bases' shares for the depth rule
+    rows = frames.rows(R16189, [(mol(4, 5, "T", 4), 96), (mol(4, 10), 4)], 100, "separate", rcrs, min_vf=2.0)
+    assert rows == [("T16189Y", 4.0, {"T": 96.0, "C": 4.0})]
 
 
 # The worked examples of the spec (16180-16193); reads out of 100

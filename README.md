@@ -347,7 +347,9 @@ method's noise reaches higher shares: at 100 reads, 3 wrong reads already make
 depth so that at most 1 in `--depth_risk` samples has a false one. A row that
 passes `--min_vf_FDS` but not the depth rule stays in the report, with the
 share it would need in `depth_flag`; nothing is removed. The rule applies to the least common base
-present, rCRS included, and not in 16180–16193, 300–315 and 57–60.
+present, rCRS included, at every position, also in 16180–16193, 300–315 and
+57–60, although the noise model is counted outside them. Length heteroplasmies
+are judged by `--lh_thresh` alone.
 
 The read depth is that of one amplicon: the rule is calculated for a sample
 whose amplicons each have that many reads, and a position read by two of them,
