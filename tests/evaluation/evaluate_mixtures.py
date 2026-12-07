@@ -131,7 +131,7 @@ def main():
             if str(r["FMP"]) != "LOW" and position(r["FMP"]) is not None:
                 by_pos[position(r["FMP"])].append(r)
 
-        bam = glob.glob(os.path.join(mix_out, "p09_filter_numts", sample, "*.bam"))[0]
+        bam = glob.glob(os.path.join(mix_out, "p09_filter_numts", sample, "*_filtered.rtn.bam"))[0]
         depth = depth_by_source(bam)
 
         (bases_a, unclear_a), (bases_b, unclear_b) = pure_a, pure_b

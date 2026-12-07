@@ -27,6 +27,12 @@ This project follows [Semantic Versioning](https://semver.org) and uses the [Kee
   5.3%. The noise model is still counted outside these regions, and length
   heteroplasmies are still judged by `--lh_thresh` alone.
 
+### Fixed
+- `tests/evaluation/evaluate_mixtures.py` takes the true shares from the BAM of
+  the reads that reach the report (`*_filtered.rtn.bam`). Since 0.8.0, p09 also
+  writes a BAM with every read, the removed ones included, and the script took
+  whichever BAM it found first, which could be that one.
+
 ## [0.8.0] – 2026-12-02
 
 - The Docker image is tagged `0.8.0`; its tools are those of `0.5.2`.
