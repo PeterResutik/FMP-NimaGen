@@ -306,7 +306,7 @@ molecule is the same.
 |---|---|
 | `FMP` | the call |
 | `vf_FDS` | share of the reads with the variant, in percent; with several bases at one position, one value per base (`C 40, A 10`) |
-| `depth_flag` | for a point heteroplasmy that passes `--min_vf_FDS` but whose least common base is not above the [depth rule](#depth-rule) at its read depth: the share (%) it would need to be above, e.g. `4.77`; empty otherwise; not written with `--depth_flag false` |
+| `depth_flag` | for a point heteroplasmy that passes `--min_vf_FDS` but whose least common base is not above the [depth rule](#depth-rule) at its read depth: the share (%) it would need to be above, e.g. `4.77`; empty otherwise; with `--depth_flag remove`, the threshold that left out some of the row's bases; not written with `--depth_flag false` |
 | `rd_FDS`, `rd_total_FDS` | reads with the variant, and all reads at the position; in a `LOW` row, the reads of the amplicon |
 | `variant_note` | remarks; not written with `--variant_note false` |
 | `dominant_molecule` | in 16180–16193, 300–315 and 57–60: what the molecule with the most reads carries at this position, with that molecule's share of the reads, e.g. `-16193.1C (40.9%)`; empty if it carries no change there |
@@ -351,6 +351,14 @@ present, rCRS included, at every position, also in 16180–16193, 300–315 and
 57–60, although the noise model is counted outside them. Length heteroplasmies
 are judged by `--lh_thresh` alone.
 
+With `--depth_flag remove`, the bases that are not above the rule are left out
+as well, as a run with `--min_vf_FDS` at the rule's threshold would leave them
+out, and `depth_flag` keeps the threshold on the rows changed. With a threshold
+of 5.3%, `T195Y` with C 96% and T 4% is reported as `T195C` with `5.3` in
+`depth_flag`. `A3243R` with G 4% is not reported, as only rCRS is left, and
+nothing in the report shows that it was left out; the default (`true`) shows
+such rows with their flag.
+
 The read depth is that of one amplicon: the rule is calculated for a sample
 whose amplicons each have that many reads, and a position read by two of them,
 with twice the reads, is part of that calculation. At such a position the rule
@@ -387,7 +395,7 @@ its own controls, or add them to the shipped one: see
 | `--variant_note` | `true` | `false` leaves the `variant_note` column out of the report |
 | `--pathogenic` | `flag` | `flag` marks the rows that carry a variant of `--pathogenic_list` in the column `pathogenic`; `remove` leaves these rows out of the report, and a note under the table says so; `false` does neither |
 | `--pathogenic_list` | `resources/pathogenic/mitomap_confirmed_2026-11-18.tsv` | the variants `--pathogenic` marks or leaves out; `resources/pathogenic/README.md` says how to build a newer list |
-| `--depth_flag` | `true` | `false` leaves the `depth_flag` column out of the report |
+| `--depth_flag` | `true` | `remove` also leaves out the bases of a point heteroplasmy that are not above the [depth rule](#depth-rule), and `depth_flag` marks the rows changed; `false` leaves the `depth_flag` column out of the report |
 | `--noise_model` | `resources/noise_model/2800M_8controls.tsv` | the control samples the [depth rule](#depth-rule) comes from; several files, comma-separated, are pooled |
 | `--depth_risk` | 100 | the depth rule allows a false point heteroplasmy in at most 1 in this many samples, e.g. 1000 |
 | `--mapQ` | 30 | reads with a lower mapping quality are removed |

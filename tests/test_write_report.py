@@ -300,3 +300,51 @@ def test_script_writes_the_depth_flag_yellow(tmp_path, reference_fasta, depth_fl
         for call in ("C3245Y", "LOW"):
             cell = by_call[call][header.index("depth_flag")]
             assert cell.value is None and cell.fill.start_color.rgb[-6:] == "C6EFCE"
+
+
+def php_bases(label, vf, reads, least, ref_vf, depth=200, amplicons=2):
+    """A point heteroplasmy as the FDSTOOLS step writes it, with the share of rCRS (None: rCRS not present)."""
+    return {**fds_bases(label, vf, reads, depth, "mtNG_005"), "minor_vf": least, "ref_vf": ref_vf, "num_markers": amplicons}
+
+
+def test_remove_leaves_out_the_bases_not_above_the_depth_rule(tmp_path):
+    # 100 reads per amplicon: the threshold is 4.87%
+    rows = [php_bases("A3243R", 4.0, 8, 4.0, 96.0),                               # G goes, only rCRS A is left: no row
+            php_bases("T195Y", 96.0, 192, 4.0, 4.0),                              # rCRS T goes: C alone
+            php_bases("C3245Y", 5.0, 10, 5.0, 95.0),                              # above the threshold: kept as it is
+            php_bases("C756H", "A 90, T 4.5", "A 180, T 9", 4.5, 5.5),           # T goes, A and rCRS C stay
+            php_bases("C757H", "A 91, T 4.5", "A 182, T 9", 4.5, 4.5),           # T and rCRS C go: A alone
+            php_bases("A3480K", "G 96, T 4", "G 192, T 8", 4.0, None),           # no rCRS: T goes, G alone
+            fds("A263G", 100.0, 900, "mtNG_003")]
+    fds_file, library = write_inputs(tmp_path, rows)
+    report = wr.fdstools_report(str(fds_file), min_vf=2.0, marker_map=str(library), rule=FixedRule(),
+                                remove_below_rule=True)
+    assert "depth_flag" in report.columns and not {"minor_vf", "ref_vf"} & set(report.columns)
+    out = calls(report)
+    assert out["vf_FDS"].to_dict() == {"T195C": 96.0, "C3245Y": 5.0, "C756M": 90.0, "C757A": 91.0, "A3480G": 96.0,
+                                       "A263G": 100.0}
+    assert out.loc[["T195C", "C756M", "C757A", "A3480G"], "rd_FDS"].tolist() == [192, 180, 182, 192]
+    # the rows changed keep the threshold, the others have none
+    assert out["depth_flag"].fillna(0).to_dict() == {"T195C": 4.87, "C3245Y": 0, "C756M": 4.87, "C757A": 4.87,
+                                                     "A3480G": 4.87, "A263G": 0}
+
+
+def test_script_remove_keeps_the_depth_flag_of_the_rows_changed(tmp_path, reference_fasta):
+    model = wr.__file__.rsplit("/resources/", 1)[0] + "/resources/noise_model/2800M_8controls.tsv"
+    header, rows = run_script(tmp_path, [{**php("A3243R", 3.0, 50), "ref_vf": 97.0},     # G goes, only rCRS is left
+                                         {**php("T3197Y", 3.0, 50), "vf_FDS": 97.0, "rd_FDS": 48, "ref_vf": 3.0},  # T goes
+                                         {**php("C3245Y", 40.0, 2000), "ref_vf": 60.0}, fds_low("mtNG_001", 6)],
+                              "--min_vf", "2", "--depth_flag", "remove", "--noise_model", model,
+                              "--reference", str(reference_fasta))
+    assert "depth_flag" in header and not {"minor_vf", "ref_vf"} & set(header)
+    assert [r[0].value for r in rows] == ["T3197C", "C3245Y", "LOW"]                  # and no note under the table
+    flag = [r[header.index("depth_flag")] for r in rows]
+    assert flag[0].value > 3 and flag[0].fill.start_color.rgb[-6:] == "FFEB9C" and flag[1].value is None
+
+
+def test_remove_needs_the_noise_model(tmp_path, reference_fasta):
+    fds_file, library = write_inputs(tmp_path, [fds("A263G", 100.0, 900, "mtNG_003")])
+    done = subprocess.run([sys.executable, wr.__file__, str(fds_file), str(tmp_path / "r.xlsx"), "--marker_map",
+                           str(library), "--depth_flag", "remove", "--reference", str(reference_fasta)],
+                          capture_output=True, text=True)
+    assert done.returncode != 0 and "--depth_flag remove needs --noise_model" in done.stderr

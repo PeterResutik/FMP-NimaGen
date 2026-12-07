@@ -162,6 +162,16 @@ def test_a_point_heteroplasmy_carries_its_least_common_share(tmp_path, rows, lab
     assert row_of(report, label)["minor_vf"] == least
 
 
+@pytest.mark.parametrize("rows, label, rcrs", [
+    ([("C756A", 29), ("REF", 71)], "C756M", 71.0),
+    ([("C756A", 30), ("C756T", 10), ("REF", 60)], "C756H", 60.0),
+    ([("C756A", 70), ("C756G", 30)], "C756R", None),                  # no rCRS
+])
+def test_a_point_heteroplasmy_carries_the_share_of_rcrs(tmp_path, rows, label, rcrs):
+    value = row_of(run(tmp_path, [("mtNG_006", s, n) for s, n in rows]), label)["ref_vf"]
+    assert pd.isna(value) if rcrs is None else value == rcrs
+
+
 def test_a_single_base_has_no_least_common_share(tmp_path):
     report = run(tmp_path, [("mtNG_006", "C756A", 97), ("mtNG_006", "REF", 3)])
     assert pd.isna(row_of(report, "C756A")["minor_vf"])
@@ -222,8 +232,8 @@ def test_a_point_heteroplasmy_in_or_next_to_a_region_carries_its_least_common_sh
     sast = [("mtNG_097", "C16176T T16189C", 90), ("mtNG_097", "REF", 10)]
     tssv = [("mtNG_097", mtng_097(reference, {16176: "T", 16189: "C"}), 90), ("mtNG_097", mtng_097(reference, {}), 10)]
     report = run(tmp_path, sast, tssv=tssv, reference_fasta=reference_fasta, frame=frame)
-    assert row_of(report, "C16176Y")["minor_vf"] == 10.0
-    assert row_of(report, "T16189Y")["minor_vf"] == 10.0
+    for label in ("C16176Y", "T16189Y"):
+        assert row_of(report, label)["minor_vf"] == 10.0 and row_of(report, label)["ref_vf"] == 10.0
 
 
 def test_a_length_heteroplasmy_in_a_region_has_no_least_common_share(tmp_path, reference, reference_fasta):

@@ -59,8 +59,9 @@ def position_rows(final, other_share, min_vf):
     min_vf) leaves reaches min_vf. Several bases other than rCRS give one row with
     frequency and reads per base ("A 30, T 10"). A point heteroplasmy also gets
     minor_vf, the share of its least common base present (rCRS included), for the
-    report's depth rule."""
-    labels, rows, combined, minor = {}, [], [], {}
+    report's depth rule, and ref_vf, the share of rCRS when it is present (vf_FDS
+    gives only the other bases), for --depth_flag remove."""
+    labels, rows, combined, minor, rcrs = {}, [], [], {}, {}
     subs = final[final["sequence"].str.match(SUBSTITUTION)]
     for pos, group in subs.groupby("position"):
         ref = group["sequence"].iloc[0][0]
@@ -69,20 +70,23 @@ def position_rows(final, other_share, min_vf):
         code, others = iupac.call(ref, shares, min_vf)
         present = iupac.BASES.get(code, {code})
         least = round(min(shares[b] for b in present), 2) if len(present) > 1 else None
+        ref_vf = round(shares[ref], 2) if len(present) > 1 and ref in present else None
         label = f"{ref}{int(pos)}{code}"
         if len(group) == 1:
             labels[group.index[0]] = label
             minor[group.index[0]] = least
+            rcrs[group.index[0]] = ref_vf
             continue
         reads = dict(zip(group["sequence"].str[-1], group["total"]))
         first = group.loc[group["variant_frequency"].idxmax()].to_dict()
         rows.append({**first, "sequence": label, "variant_frequency": iupac.format_values(others),
                      "total": iupac.format_values({b: reads[b] for b in others}, 0),
                      "rd_total_FDS": group["rd_total_FDS"].max(),
-                     "num_markers": group["num_markers"].max(), "minor_vf": least})
+                     "num_markers": group["num_markers"].max(), "minor_vf": least, "ref_vf": ref_vf})
         combined += list(group.index)
     final = final.copy()
     final["minor_vf"] = pd.Series(minor, index=list(minor), dtype=float)
+    final["ref_vf"] = pd.Series(rcrs, index=list(rcrs), dtype=float)
     for i, label in labels.items():
         final.at[i, "sequence"] = label
     if rows:
@@ -150,8 +154,8 @@ def frame_rows(tssv_path, reference, marker_map, marker_total_reads, frame, min_
     of the same reads as every other row of that amplicon. The changes within
     frames.FLANK bases of the region come from the same alignment, so a change next to
     the region is never counted on both sides of its edge. A point heteroplasmy in the
-    region or next to it gets minor_vf as in position_rows, for the report's depth rule.
-    The region's rows also get the dominant molecule's change at their position
+    region or next to it gets minor_vf and ref_vf as in position_rows, for the report's
+    depth rule. The region's rows also get the dominant molecule's change at their position
     (frames.dominant_cell)."""
     tssv = pd.read_csv(tssv_path, sep="\t", dtype=str)
     ranges = {m: tuple(int(x) for x in r.split("-")) for m, r in marker_map.items()}
@@ -179,7 +183,8 @@ def frame_rows(tssv_path, reference, marker_map, marker_total_reads, frame, min_
                              "rd_total_FDS": coverage, "variant_frequency": share,
                              "marker": marker, "num_markers": 1, "is_noise_or_low_frq": False,
                              "variant_note": None, "dominant_molecule": cell or None,
-                             "minor_vf": round(min(present.values()), 2) if present else None})
+                             "minor_vf": round(min(present.values()), 2) if present else None,
+                             "ref_vf": round(present[label[0]], 2) if present and label[0] in present else None})
     return pd.DataFrame(rows)
 
 

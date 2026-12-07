@@ -8,6 +8,14 @@ This project follows [Semantic Versioning](https://semver.org) and uses the [Kee
 
 ## [Unreleased]
 
+### Added
+- `--depth_flag remove` also leaves out the bases of a point heteroplasmy
+  that are not above the depth rule. The rest of the row stays as a run at the
+  rule's threshold would write it, with the threshold in `depth_flag`: with a
+  threshold of 5.3%, `T195Y` with C 96% and T 4% is reported as `T195C`, and
+  `A3243R` with G 4% is not reported, as only rCRS is left. The default stays
+  `true`, which flags and removes nothing.
+
 ### Changed
 - README: Intel Macs are named next to Apple Silicon Macs for the test run with
   Docker.

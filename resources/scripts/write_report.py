@@ -247,9 +247,35 @@ def depth_flags(df, rule):
     return pd.Series(flags, dtype=float)
 
 
+def leave_out_below_rule(df, flags):
+    """--depth_flag remove: at a point heteroplasmy with a depth flag, the bases not above its threshold are left
+    out, as a run with --min_vf_FDS at that threshold would leave them out. With a threshold of 5.3%, T195Y with
+    C 96% and T 4% becomes T195C, and A3243R with G 4% goes, as only rCRS is left. A row that stays keeps its flag.
+    The share of rCRS is ref_vf."""
+    df, gone = df.copy(), []
+    for i, t in flags.dropna().items():
+        ref, pos, code = substitution_parts(df.at[i, "FMP"])
+        others = iupac.alts(code, ref)
+        vfs, reads = iupac.parse_values(df.at[i, "vf_FDS"], others), iupac.parse_values(df.at[i, "rd_FDS"], others)
+        rcrs = {ref: df.at[i, "ref_vf"]} if ref in iupac.BASES[code] else {}
+        if vfs is None or reads is None or any(pd.isna(v) for v in rcrs.values()):
+            raise ValueError(f"{df.at[i, 'FMP']}: the shares of its bases are not known, so its bases below the depth "
+                             "rule cannot be left out")
+        kept = {b for b, share in {**vfs, **rcrs}.items() if share > t + 1e-9}
+        if kept <= {ref}:
+            gone.append(i)
+            continue
+        df.at[i, "FMP"] = f"{ref}{pos}{iupac.code(kept)}"
+        df.at[i, "vf_FDS"] = iupac.format_values({b: vfs[b] for b in kept - {ref}})
+        df.at[i, "rd_FDS"] = iupac.format_values({b: reads[b] for b in kept - {ref}}, 0)
+    return df.drop(index=gone)
+
+
 def fdstools_report(file_fdstools: str, min_vf: float = 5.0, marker_map: str = None,
-                    pathogenic_list: str = None, reference_path: str = None, rule=None) -> pd.DataFrame:
-    """The report's rows; rule (a depth_rule.DepthRule) adds the column depth_flag."""
+                    pathogenic_list: str = None, reference_path: str = None, rule=None,
+                    remove_below_rule: bool = False) -> pd.DataFrame:
+    """The report's rows; rule (a depth_rule.DepthRule) adds the column depth_flag, and with remove_below_rule
+    the bases below it are left out as well (leave_out_below_rule)."""
     df = pd.read_csv(file_fdstools, sep="\t")
     if df.empty:
         print("The FDSTOOLS table is empty (negative control / H2O). Writing empty output.", file=sys.stderr)
@@ -280,13 +306,15 @@ def fdstools_report(file_fdstools: str, min_vf: float = 5.0, marker_map: str = N
     front = [c for c in ("FMP", "vf_FDS", "rd_FDS") if c in df.columns]
     df = df[front + [c for c in df.columns if c not in front]]
 
+    if rule is not None:
+        df.insert(df.columns.get_loc("vf_FDS") + 1, "depth_flag", depth_flags(df, rule))
+        if remove_below_rule:
+            df = leave_out_below_rule(df, df["depth_flag"])
     if pathogenic_list:
         reference = read_reference(reference_path)
         flagged = pathogenic_rows(df["FMP"], load_pathogenic(pathogenic_list, reference), reference)
         df["pathogenic"] = ["yes" if i in flagged else None for i in df.index]
-    if rule is not None:
-        df.insert(df.columns.get_loc("vf_FDS") + 1, "depth_flag", depth_flags(df, rule))
-    df = df.drop(columns=["minor_vf"], errors="ignore")
+    df = df.drop(columns=["minor_vf", "ref_vf"], errors="ignore")
 
     low_rows = build_low_rows(fds_low, ranges)
     if not low_rows.empty:
@@ -376,7 +404,9 @@ if __name__ == "__main__":
                              "left out, and a note under the table says so; false: neither")
     parser.add_argument("--pathogenic_list", help="pathogenic variants (resources/pathogenic/): a row carrying one gets pathogenic = yes")
     parser.add_argument("--reference", help="rCRS FASTA, needed with --pathogenic_list and --noise_model")
-    parser.add_argument("--depth_flag", choices=["true", "false"], default="true", help="false: the report has no depth_flag column")
+    parser.add_argument("--depth_flag", choices=["true", "remove", "false"], default="true",
+                        help="remove: the bases of a point heteroplasmy not above the depth rule are left out as well, "
+                             "and depth_flag stays on the rows changed; false: the report has no depth_flag column")
     parser.add_argument("--noise_model", nargs="+", help="noise model files of control samples (resources/noise_model/), pooled: "
                         "a point heteroplasmy not above the depth rule's threshold gets in depth_flag the share it would need")
     parser.add_argument("--depth_risk", type=float, default=100, help="the depth rule allows a false point heteroplasmy in at most 1 in this many samples")
@@ -390,6 +420,8 @@ if __name__ == "__main__":
         parser.error("--pathogenic remove needs --pathogenic_list")
     if args.depth_flag == "false":
         args.noise_model = None
+    if args.depth_flag == "remove" and not args.noise_model:
+        parser.error("--depth_flag remove needs --noise_model")
     if args.noise_model and not (args.reference and args.marker_map):
         parser.error("--noise_model needs --reference and --marker_map")
     if args.depth_risk <= 1:
@@ -400,7 +432,7 @@ if __name__ == "__main__":
         if args.noise_model:
             rule = depth_rule.DepthRule(args.noise_model, args.marker_map, read_reference(args.reference), 1 / args.depth_risk)
         report = fdstools_report(args.fdstools_table, args.min_vf, args.marker_map, args.pathogenic_list, args.reference,
-                                 rule)
+                                 rule, args.depth_flag == "remove")
         if report.empty:
             pd.DataFrame([["No variants detected (negative control / H2O)"]]).to_excel(args.output_file, index=False, header=False, engine="openpyxl")
             if args.pathogenic == "remove":

@@ -74,7 +74,7 @@ workflow {
          --variant_note                   : $params.variant_note # false: the report has no variant_note column
          --pathogenic                     : $params.pathogenic # flag: listed variants marked in a column; remove: left out of the report; false: neither
          --pathogenic_list                : ${relativePath(params.pathogenic_list)} # Confirmed disease variants (MITOMAP)
-         --depth_flag                     : $params.depth_flag # false: the report has no depth_flag column
+         --depth_flag                     : $params.depth_flag # remove: bases below the depth rule left out; false: no depth_flag column
          --noise_model                    : ${relativePath(params.noise_model)} # Control samples for the depth rule
          --depth_risk                     : $params.depth_risk # Depth rule: a false point heteroplasmy above it in at most 1 in this many samples
 
@@ -91,6 +91,7 @@ workflow {
     assert file(params.humans_index_dir).exists() : "Humans index directory does not exist"
     assert params.rtn_positions.toString() == 'none' || file(params.rtn_positions).exists() : "rtn positions file does not exist"
     assert params.pathogenic.toString() in ['flag', 'remove', 'false'] : "--pathogenic is flag, remove or false"
+    assert params.depth_flag.toString() in ['true', 'remove', 'false'] : "--depth_flag is true, remove or false"
 
     // --run: every read pair of the run's folder, at its top or in subfolders; otherwise --reads
     def run_folder = "${projectDir}/raw_data/${params.run}"
